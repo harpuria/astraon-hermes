@@ -119,7 +119,8 @@ hermes profile create writer --description "게임 안팎의 모든 문구(대�
 
 ```bash
 # 스튜디오 셋업 실행해서 시작 전 미흡한 부분이 있는지 확인 후 보완 점검 할 것
-cd ~/Downloads/astraon-hermes && ./astraon setup
+git clone https://github.com/harpuria/astraon-hermes ~/astraon-hermes
+cd ~/astraon-hermes && ./astraon setup
 ```
 
 4. **프로필 ****모델 선택**
@@ -229,7 +230,7 @@ approvals:
 ```bash
 hermes gateway install && hermes gateway start
 hermes gateway status          # Serves 목록에 9개 (Producer를 추가하면 그만큼 더)
-cd ~/Downloads/astraon-hermes && ./astraon check   # 사전 점검 (아무것도 바꾸지 않음)
+cd ~/astraon-hermes && ./astraon check   # 사전 점검 (아무것도 바꾸지 않음)
 ```
 
 마지막으로 `#ceo-지시`에 "환경 점검 해줘"를 보낸다. FAIL과 CEO가 할 일이 한 메시지로 온다.
@@ -280,16 +281,16 @@ for p in producer researcher game-designer systems-designer art-director enginee
 done
 
 # ./astraon update 로 soul, skill, tools 재정리
-cd ~/Downloads/astraon-hermes && ./astraon update
+cd ~/astraon-hermes && git pull && ./astraon update
 ```
 
 ## 관리 명령
 
-패키지 폴더에서 `./astraon <명령>`. 평소에는 `update` 하나만 쓴다. 각 명령 뒤에 `--help`.
+패키지 폴더(`~/astraon-hermes`, 저장소 harpuria/astraon-hermes)에서 `./astraon <명령>`. 평소에는 `update` 하나만 쓴다. 각 명령 뒤에 `--help`.
 
 | 명령 | 언제 |
 | --- | --- |
-| `update` | 새 패키지를 받을 때마다. SOUL·스킬 적용 + 도구 정리 + 자동 재개 예약 + 게이트웨이 재시작(돌고 있는 카드가 있으면 먼저 묻는다). 끝나면 Discord에서 `/new` |
+| `update` | 새 패키지를 받을 때마다(`git pull` 뒤). SOUL·스킬 적용 + 도구 정리 + 자동 재개 예약 + 게이트웨이 재시작(돌고 있는 카드가 있으면 먼저 묻는다). 끝나면 Discord에서 `/new` |
 | `setup` | 새 Mac에서 처음 한 번 |
 | `check` | 뭔가 이상할 때. 결과는 `_studio/env-check/`에 |
 | `templates` | 게임 템플릿 3개를 최신으로 (fast-forward만) |

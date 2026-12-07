@@ -123,7 +123,7 @@ metadata: 만든·바꾼 파일 / 실행한 확인과 결과 / 확인하지 못�
 | 위험 명령으로 막힘 | 명령을 확인하고 Mac 터미널에서 직접 실행한 뒤 카드를 푼다 |
 | Godot 버전 불일치 | 4.7.2를 `/Applications/Godot.app`에 설치 |
 | 첨부가 안 온다 | `gateway.log` 확인 |
-| 웹 게임 검증이 브라우저 없음으로 실패 | 환경 점검이 알려 준 Phaser 폴더에서 `npx playwright install firefox webkit` |
+| 웹 게임 검증이 브라우저 없음으로 실패 | 패키지 폴더에서 `./astraon browsers` (템플릿의 Playwright 버전에 맞는 Chromium·Firefox·WebKit을 한 번에 설치) |
 | engineer·tech-qa가 cli\_refused를 보고 | `codex login status`, `claude auth status`로 로그인 확인. 안 되어 있으면 `codex login` / `claude` |
 | 푸시가 거절됐다고 온다 | 원격에 이 Mac에 없는 커밋이 있다(다른 PC에서 올림 등). Producer는 덮어쓰지 않으니 터미널에서 확인해 맞춘 뒤 다시 "푸시해줘" |
 | 저장소가 dev 브랜치가 아니라고 온다 | 돌고 있는 카드가 없을 때 Producer가 보낸 명령(git switch dev)을 Mac 터미널에서 실행 |
@@ -142,7 +142,7 @@ metadata: 만든·바꾼 파일 / 실행한 확인과 결과 / 확인하지 못�
 
 ## SOUL과 스킬 설계
 
-본문은 `astraon-hermes.zip`에 있다. 지시는 영어, CEO가 읽는 출력은 한국어. SOUL(매 턴)에는 늘 지킬 규칙과 "이 카드에는 이 스킬"만 두고, 카드별 절차는 스킬로 뺀다(producer 약 13K자, engineer 약 10K자, 나머지 3\~8K자). 확인하지 않은 것은 완료가 아니고, 특정 장르 전용 스킬은 만들지 않는다. 고칠 때는 `~/.hermes/profiles/<이름>/SOUL.md`나 스킬을 편집하고, 새 대화부터 적용된다.
+본문은 GitHub 저장소 `harpuria/astraon-hermes`(Private)에 있다. 변경 기록은 저장소의 `CHANGELOG.md`. 지시는 영어, CEO가 읽는 출력은 한국어. SOUL(매 턴)에는 늘 지킬 규칙과 "이 카드에는 이 스킬"만 두고, 카드별 절차는 스킬로 뺀다(producer 약 13K자, engineer 약 10K자, 나머지 3\~8K자). 확인하지 않은 것은 완료가 아니고, 특정 장르 전용 스킬은 만들지 않는다. 고칠 때는 `~/.hermes/profiles/<이름>/SOUL.md`나 스킬을 직접 고치면 다음 `./astraon update` 때 덮어써지므로, 저장소에서 고친 뒤 `git pull` → `./astraon update`로 적용한다(새 대화부터).
 
 방법 출처: abagames/agentic-gamedev-skills, saschb2b/skills, setcodes/gamedev-skills, Claude-Code-Game-Studios(MIT), omer-metin/skills-for-antigravity(Apache 2.0).
 
