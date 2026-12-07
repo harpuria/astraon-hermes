@@ -20,20 +20,21 @@ profiles/
 astraon               대표가 쓰는 명령 하나 (아래 표)
 lib/                  astraon이 부르는 스크립트 (직접 실행할 일 없음)
 forms/                Discord에 붙여 쓰는 양식 (One Page GDD, 플레이 결과, 신규 기능, 기능 개선, 버그)
-docs/                 스튜디오 구축 가이드 사본 (guide.md · forms.md · reference.md)
+docs/                 스튜디오 구축 가이드 (guide.md · forms.md · reference.md)
 ```
 
 ## 명령 한눈에 (터미널, 패키지 폴더에서)
 
 | 명령 | 언제 | 하는 일 |
 |---|---|---|
-| `./astraon setup` | 새 Mac에서 처음 한 번 | 폴더·템플릿 준비, ffmpeg 설치, SOUL·스킬 적용, 도구 정리 |
-| `./astraon update` | 새 패키지를 받을 때마다 | SOUL·스킬 적용 + 도구 정리 + 게이트웨이 재시작(돌고 있는 카드가 있으면 먼저 물음) |
+| `./astraon setup` | 새 Mac에서 처음 한 번 | 폴더·템플릿 준비, ffmpeg·Playwright 브라우저 설치, Git 작성자 확인, SOUL·스킬 적용, 도구 정리, 자동 재개 예약 |
+| `./astraon update` | 새 패키지를 받을 때마다 | SOUL·스킬 적용 + 도구 정리 + 자동 재개 예약 + 게이트웨이 재시작(돌고 있는 카드가 있으면 먼저 물음) |
 | `./astraon check` | 뭔가 이상할 때 | 사전 점검. 아무것도 바꾸지 않고 결과를 `_studio/env-check/`에 |
-| `./astraon templates` | 템플릿을 최신으로 | 게임 템플릿 3개를 fast-forward로만 갱신 |
+| `./astraon templates` | 템플릿을 최신으로 | 게임 템플릿 3개를 fast-forward로만 갱신 + Playwright 브라우저 맞춤 |
 | `./astraon cards` | 카드 정리 | Kanban 카드 보기·보관 |
 | `./astraon clean` | 디스크가 찰 때 | 다시 만들 수 있는 빌드·검증 산출물 삭제 |
 | `./astraon backup` | 주 1회, 큰 변경 전 | Hermes 환경(프로필·설정·키) 백업. 게이트웨이를 잠시 멈추고 `_studio/backup/`에 최근 5개 보관 |
+| `./astraon browsers` | 브라우저만 다시 깔 때 | Phaser 템플릿 버전의 Playwright 브라우저(Chromium·Firefox·WebKit) 설치 (`setup`·`templates`가 자동으로 함) |
 | `./astraon tools` | 거의 안 씀 | 봇 도구만 다시 맞춤 (`update`가 같이 함) |
 | `./astraon git` | 안 씀 | 프로젝트 저장소 맞춤. Producer가 알아서 실행 |
 | `./astraon recover` | 안 씀 | 멈춘 작업 자동 재개. `update`가 켬. `status`로 확인 |
@@ -51,8 +52,8 @@ cd ~/astraon-hermes
 
 - `~/Workspace/_studio/`(game-templates, env-check)를 만들고, `./astraon templates`와 같은 방식으로 비공개 템플릿 3개를 복제하거나 최신으로 맞춥니다. 로컬 수정이 있는 템플릿은 건드리지 않습니다.
 - 템플릿이 비공개라 GitHub 로그인이 필요합니다. 먼저 `brew install gh` → `gh auth login`.
-- ffmpeg가 없으면 Homebrew로 설치합니다(`--no-ffmpeg`로 끌 수 있음, Homebrew가 없으면 설치 방법을 알려 줌). Git, GitHub CLI, Hermes, Python, Node(템플릿 `.nvmrc` 버전), Godot 4.7.2, Codex CLI·Claude Code는 있는지 점검만 하고 설치하지 않습니다.
-- 프로필 9개가 모두 있으면 이어서 SOUL·스킬 적용과 도구 정리(필요 없는 도구 끄기)를 합니다. 없으면 만들 명령을 알려 줍니다.
+- ffmpeg가 없으면 Homebrew로 설치하고(`--no-ffmpeg`로 끌 수 있음, Homebrew가 없으면 설치 방법을 알려 줌), Git 작성자(`user.name`·`user.email`)가 비어 있으면 물어서 설정하며, Node가 있으면 Phaser 템플릿 버전에 맞는 Playwright 브라우저를 설치합니다. Git, GitHub CLI, Hermes, Python, Node(템플릿 `.nvmrc` 버전), Godot 4.7.2, Codex CLI·Claude Code는 있는지 점검만 하고 설치하지 않습니다.
+- 프로필 9개가 모두 있으면 이어서 SOUL·스킬 적용, 도구 정리(필요 없는 도구 끄기), 멈춘 작업 자동 재개 예약(`recover`)을 합니다. 없으면 만들 명령을 알려 줍니다.
 - 마지막에 남은 일(.env 토큰, gateway 재시작, "환경 점검")을 출력합니다. 여러 번 실행해도 안전합니다.
 
 ## 템플릿 최신화 (터미널)
@@ -96,11 +97,11 @@ hermes gateway restart --all
 - 호출마다 과금되며, 카드 하나에 최대 20회로 제한되어 있습니다.
 - 설정이 없으면 효과음도 예전처럼 프롬프트로 받아 직접 만들 수 있습니다. 사전 점검과 환경 점검이 설치 여부를 확인합니다.
 
-## engineer·tech-qa 코딩 CLI (Codex, Claude Code)
+## engineer 코딩 CLI (Codex, Claude Code)
 
-engineer는 코드를 직접 쓰지 않고 Hermes 기본 스킬 `codex`·`claude-code`로 Codex CLI나 Claude Code에 맡깁니다. engineer는 작업 지시를 쓰고, 결과 diff를 검토하고, 빌드·테스트·커밋·보고를 합니다. engineer 모델이 Claude 계열이면 Claude Code, GPT 계열이면 Codex를 쓰고, 카드에 `CLI: codex`처럼 적혀 있으면 그것을 씁니다.
+engineer는 코드를 직접 쓰지 않고 Hermes 기본 스킬 `codex`·`claude-code`로 각 공급자의 공식 하네스인 Codex CLI나 Claude Code에 맡깁니다. engineer는 작업 지시를 쓰고, 결과 diff를 검토하고, 빌드·테스트·커밋·보고를 합니다. 코딩 모델은 engineer 자체 모델과 분리되어 공급자 계열만 CLI를 고릅니다: Claude 계열이면 Claude Code(일반 카드 `opus`, `규모: 작음` 카드 `sonnet`), GPT 계열이면 Codex(일반 카드 `gpt-6.2-sol`, `규모: 작음` 카드 `gpt-6.1-terra`), 코드 수정이 없는 작은 데이터·반영 카드는 CLI 없이 직접 처리합니다. 카드나 `00_project.md`에 `CLI: codex`나 `CLI: claude-code sonnet`처럼 적혀 있으면 그것을 씁니다.
 
-tech-qa도 검증 실행을 같은 방식으로 Codex나 Claude Code에 맡기고(tech-qa 모델 계열 기준, 카드의 `CLI:`가 우선), 보고서 초안이 `summary.json`과 맞는지, 실행 중 프로젝트 파일이 바뀌지 않았는지 확인해 보고합니다. Codex는 `--sandbox workspace-write`에 로컬 네트워크만 열어(`sandbox_workspace_write.network_access=true`) 브라우저 검사가 돌게 하고, Claude Code는 `tools/verify`·읽기·보고서 쓰기만 허용합니다. 둘 다 안 되면 tech-qa가 직접 돌립니다.
+tech-qa는 코딩 CLI를 띄우지 않고(구독 한도를 쓰지 않음) Hermes 터미널 안에서 `tools/verify`를 직접 실행해 `summary.json`과 오류 첫 줄만 읽어 보고하며, `approvals.deny`로 커밋·설치·삭제 명령을 막습니다.
 
 ```
 npm install -g @openai/codex && codex login          # Codex (ChatGPT 구독 로그인)
@@ -109,9 +110,8 @@ codex login status; claude auth status                # 로그인 확인
 hermes -p engineer skills list                        # codex, claude-code가 보이는지 확인
 ```
 
-- 둘 중 하나는 있어야 합니다. 둘 다 없거나 로그인이 안 되어 있으면 그 카드만 engineer·tech-qa가 직접 코딩·실행하고 `cli_refused`로 알립니다.
-- `hermes -p tech-qa skills list`에도 `codex`·`claude-code`가 보여야 합니다.
-- 추론 강도 기본값은 high: `~/.codex/config.toml`에 `model_reasoning_effort = "high"`, 환경변수 `CLAUDE_CODE_EFFORT_LEVEL=high`.
+- 둘 중 하나는 있어야 합니다. 둘 다 없거나 로그인이 안 되어 있으면 그 카드만 engineer가 직접 코딩하고 `cli_refused`로 알립니다.
+- engineer 코딩 CLI 호출 시 추론 강도 기본값은 `medium`(`--effort medium`, `model_reasoning_effort="medium"`)이며, 카드의 `CLI:` 줄에 강도를 지정하면 그 값을 씁니다.
 - Codex는 `--sandbox workspace-write`(게임 저장소 밖 쓰기·네트워크 차단), Claude Code는 print 모드와 허용 도구 목록으로만 돌립니다. 샌드박스 해제·권한 건너뛰기 옵션은 쓰지 않습니다.
 - 구독 사용량은 같은 계정의 다른 사용(Producer 압축 모델, 이미지 생성)과 함께 씁니다.
 
@@ -130,9 +130,10 @@ hermes -p engineer skills list                        # codex, claude-code가 �
 | researcher | web, search, file, skills | - | 정리 |
 | game-designer | file, vision, skills | - | 정리 |
 | systems-designer, writer | file, skills | - | 정리 |
-| art-director | image_gen, vision, file, skills, terminal(생성 이미지 옮기기만) | - | 정리 |
+| art-director | image_gen, vision, file, skills, terminal(생성 이미지 옮기기·미리보기만) | - | 정리 |
 | sound-director | file, skills, terminal(생성 효과음 옮기기만) | elevenlabs-sound-effects | 정리 |
-| engineer, tech-qa | terminal, file, skills | - | 남김(codex, claude-code) |
+| tech-qa | terminal, file, skills | - | 정리 |
+| engineer | terminal, file, skills | - | 남김(codex, claude-code) |
 
 - 각 프로필 `config.yaml`의 `agent.disabled_toolsets`에 나머지 도구를 적습니다. 이미 끈 다른 도구는 그대로 두고, 켜 둘 도구는 목록에서 뺍니다. 바꾸기 전 파일은 `~/.hermes/astraon-backups/<시각>/`에 둡니다.
 - Hermes 기본 스킬은 기본으로 그대로 둡니다. 본문은 호출할 때만 읽히고, 매 턴 들어가는 목록(약 3K 토큰)은 프롬프트 캐시에 잘 걸리기 때문입니다. 정리하려면 `./astraon tools --skills`(`hermes -p <이름> skills opt-out --remove`, 확인을 물으면 y). 손대지 않은 기본 스킬만 지우고 패키지 스킬은 그대로 둡니다. 되돌리기: `hermes -p <이름> skills opt-in --sync`.

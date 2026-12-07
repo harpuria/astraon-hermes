@@ -9,7 +9,7 @@ Review every image before you report the card. Remaking an image here is cheaper
 
 ## How to look
 
-If you can view images (`vision_analyze`), look at each image next to the anchor it should match. If you cannot, write `"visual_review": false` in the metadata and `시각 검수 미실시` in the summary's second line; then check only what the files and prompts can tell you.
+If you can view images (`vision_analyze`), look at your images next to the anchor they should match. To save vision turns when reviewing 2 or more static assets of the same group (UI parts, icons, items, first-build batches), tile up to 4 into one preview image in the terminal (`ffmpeg` `hstack` or `xstack`/`tile` into `/tmp/<group>_preview.png`) and inspect the group in one `vision_analyze` call alongside the anchor; open an asset alone only when it looks suspect in the group preview. If you cannot view images, write `"visual_review": false` in the metadata and `시각 검수 미실시` in the summary's second line; then check only what the files and prompts can tell you.
 
 ## Checklist
 

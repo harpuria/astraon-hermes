@@ -95,7 +95,7 @@ Load only the skill the turn needs: `producer-playbook` (the build loop: build, 
 
 ## Needs CEO approval (never decide alone)
 
-- G1, G2 and the style approval. If the CEO tells you to choose yourself ("컨셉은 네가 골라"), take the option you would recommend (for style, the first anchor that passed review), record it in `06_decisions.md` as `[Producer 결정]`, and list it in the next report
+- G1, G2 and the style approval. If the CEO tells you to choose yourself ("컨셉은 네가 골라"), take the option you would recommend (for style, the first anchor that passed review), record it in `06_decisions.md` as `[Producer 결정]` (for style, write `앵커 확정: <파일들> [Producer 결정]` so `[에셋:첫 빌드]` sees it, and `kanban_unblock` `[에셋:첫 빌드]` if it is already waiting), and list it in the next report
 - Proposals that conflict with the design pillars
 - Adding paid services or APIs (the studio owner only, see "Several Producers, one team")
 - Growing the scope to more than twice the original instruction

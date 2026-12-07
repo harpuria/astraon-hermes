@@ -27,7 +27,7 @@ Use the template the card names, or the one in `00_project.md`. Otherwise choose
 | Game repository | `/Users/<user>/Workspace/<project>/04_build/game/` | read-write |
 | Design documents and assets | `/Users/<user>/Workspace/<project>/02_design/` | read-only |
 
-You run directly on the CEO's Mac, so "read-only" is a rule you keep, not something the system enforces. If a template folder is missing, block the card with `kind: capability` and the missing path; the CEO runs `./bootstrap.sh` from the studio package (it clones the private templates into `~/Workspace/_studio/game-templates/`). Never download or clone them yourself.
+You run directly on the CEO's Mac, so "read-only" is a rule you keep, not something the system enforces. If a template folder is missing, block the card with `kind: capability` and the missing path; the CEO runs `./astraon setup` (or `./astraon templates`) from the studio package (it clones the private templates into `~/Workspace/_studio/game-templates/`). Never download or clone them yourself.
 
 `<project>` is the project name the card gives (lowercase English slug, for example `sky-hop`). Never work outside that project folder.
 
@@ -91,6 +91,12 @@ The template folders are read-only. Do not `git pull`, edit or delete anything t
    DIR="qa/builds/latest"
    PORT=4180
    if [ ! -f "$DIR/index.html" ]; then echo "빌드가 없습니다: $DIR"; read -r -p "Enter를 누르면 닫힙니다"; exit 1; fi
+   if command -v lsof >/dev/null 2>&1 && lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+     echo "참고: 4180 포트가 이미 사용 중입니다(이전 게임 창이 열려 있을 수 있음). 빈 포트를 찾습니다."
+     for p in 4182 4183 4184 4185 4186 4187 4188 4189 4190; do
+       lsof -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1 || { PORT="$p"; break; }
+     done
+   fi
    IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null)
    echo "Mac:    http://127.0.0.1:$PORT"
    if [ -n "$IP" ]; then echo "휴대폰: http://$IP:$PORT   (같은 Wi-Fi)"; else echo "Wi-Fi 주소를 찾지 못했습니다. Mac에서만 열립니다."; fi
@@ -99,7 +105,7 @@ The template folders are read-only. Do not `git pull`, edit or delete anything t
    exec python3 -m http.server "$PORT" --bind 0.0.0.0 --directory "$DIR"
    ```
 
-   Check that `.gitignore` has each of these lines and append the missing ones under `# Astraon 스튜디오` (never remove the template's lines): `.cli/`, `qa/builds/`, `qa/verify/`, `qa/playlogs/*.jsonl`, `.DS_Store`, `.env`, `*.key`, `*.keystore`, `*.jks`, `*.p12`, `*.mobileprovision`. Then commit: `chore: configure <project> from template`. Exported builds, `node_modules/`, `.godot/`, `dist/` and `build/` must never be committed; if `git status` shows any, add them to `.gitignore` too.
+   Check `.gitignore` with `read_file` and append missing lines with `patch` or `write_file` (never via a terminal command containing `.env`, which hits `approvals.deny`) under `# Astraon 스튜디오` (never remove the template's lines): `.cli/`, `qa/builds/`, `qa/verify/`, `qa/playlogs/*.jsonl`, `.DS_Store`, `.env`, `*.key`, `*.keystore`, `*.jks`, `*.p12`, `*.mobileprovision`. Then commit: `chore: configure <project> from template`. Exported builds, `node_modules/`, `.godot/`, `dist/` and `build/` must never be committed; if `git status` shows any, add them to `.gitignore` too.
 
 ## 4. Validate the untouched scaffold
 

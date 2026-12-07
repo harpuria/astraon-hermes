@@ -17,12 +17,21 @@ Two cards can finish so close together that each notice turn still sees the othe
 
 ## Completed
 
-1. Read the card's result (`kanban_show`). Look at the board only when you may have to create something or a gate may be complete, and then filtered: `kanban_list` for unfinished cards of that project's tenant (and assignee), never the whole board.
+**Fast path (save tokens on intermediate cards)**: call `kanban_show` once. Do **not** load `producer-playbook` or `producer-projects`, do **not** call `kanban_list`, and do **not** check files on disk when **all** of these hold:
+- the summary starts with `상태: 완료` (not `부분 완료` or `차단`) and meets its done criteria;
+- metadata has no `large_files`, `remaining`, `open_questions`, `asset_rejects`, `text_overflow`, or `sounds.다시`;
+- the next card was already chained ahead (e.g. `[상세] 첫 빌드 범위`, `[상세] 첫 빌드 수치`, `[상세] 와이어프레임·GDD`, `[빌드:준비]`, `[빌드] 검증·기록 도구`, `[빌드:수정] 문구 추출`, or a `[문구]` / `[에셋:<용도>]` card whose build-import child already exists);
+- the card is **not** part of an open gate (`G1`, `[에셋:스타일]`, `출시 준비`, `[점검]`), and needs no CEO message (`플레이 가능`, `사운드 프롬프트`, `소재 제안`, `스토어 소개`, `정리`, `[완료]`).
+For a **`[검증]` card** whose metadata has `verdict: "통과"` and empty `flaky`, `strategy_check.dominant` and `next_needs`: reply `[SILENT]` at once without loading `producer-playbook` (the next `플레이 가능` reads it). Load `producer-playbook` on a `[검증]` notice only when `verdict` is not `통과` or one of those three fields is non-empty.
+
+Otherwise:
+
+1. From `kanban_show`, look at the board only when you may have to create something or a gate may be complete, and then filtered: `kanban_list` for unfinished cards of that project's tenant (and assignee), never the whole board.
 2. If the next card already exists (same `idempotency_key`, or same title and inputs), do nothing more.
-3. Confirm the output files exist at the stated paths before using them as the next card's input.
+3. Confirm the output files exist at the stated paths only when you are about to create a new card that uses them or send a gate/report (`card-reporting` already checked deliverables on chained cards).
 4. If the card ran again after a failure, check what the earlier run left behind before deciding whether to overwrite.
 5. Review the result against its done criteria (SOUL "How you work", step 5). If the next card was chained ahead, it is already running; create only what is missing, or a follow-up card.
-6. A `[사운드:제작]` or `[사운드:다시]` card: create `[빌드:사운드 반영]` for its `generated` effects if no child exists yet, and post `사운드 프롬프트` for the music and voice it left to the CEO, if any (`producer-playbook`, `producer-projects`); nothing left to the CEO: `[SILENT]`. A `[빌드]`, `[빌드:수정]`, `[빌드:에셋 반영]`, `[빌드:사운드 반영]` or `[빌드:문구 반영]` card: for a sound card first update `sound_list.md` (playbook), then post `플레이 가능` (playbook) from its metadata `run`, `package`, `device_steps`, `try` and `screenshots` (not for `[빌드] 검증·기록 도구` or `[빌드:수정] 문구 추출`: nothing to play, `[SILENT]`). A `[문구] 소재 제안` card: send the story summary, and a writer card with `remaining`: create the next `[문구]` card (`producer-projects` for the story summary, `producer-playbook` for the next card). A `[검증]` card: follow "When a `[검증]` card finishes" in the playbook. Otherwise reply `[SILENT]` unless the SOUL's "Talking to the CEO" list applies (a gate, a block you cannot resolve, the final report).
+6. A `[사운드:제작]` or `[사운드:다시]` card: create `[빌드:사운드 반영]` for its `generated` effects if no child exists yet, and post `사운드 프롬프트` for the music and voice it left to the CEO, if any (`producer-playbook`, `producer-projects`); nothing left to the CEO: `[SILENT]`. A `[빌드]`, `[빌드:수정]`, `[빌드:에셋 반영]`, `[빌드:사운드 반영]` or `[빌드:문구 반영]` card: for a sound card first update `sound_list.md` (playbook), then post `플레이 가능` (playbook) from its metadata `run`, `package`, `device_steps`, `try` and `screenshots` (not for `[빌드] 검증·기록 도구` or `[빌드:수정] 문구 추출`: nothing to play, `[SILENT]`). A `[문구] 소재 제안` card: send the story summary, and a writer card with `remaining`: create the next `[문구]` card (`producer-projects` for the story summary, `producer-playbook` for the next card). A non-passing or flagged `[검증]` card: load `producer-playbook` and follow "When a `[검증]` card finishes". Otherwise reply `[SILENT]` unless the SOUL's "Talking to the CEO" list applies (a gate, a block you cannot resolve, the final report).
 7. Any engineer card whose metadata has `large_files` (files over 50MB it kept out of Git): add one line to that turn's message, or send it instead of `[SILENT]`: `50MB 넘는 파일이 Git에서 빠졌어요: <파일 이름들>. .gitignore에 넣을까요, Git LFS로 올릴까요?` Act on the answer by `repo-sync`.
 
 ## Blocked

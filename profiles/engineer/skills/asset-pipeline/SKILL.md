@@ -10,8 +10,8 @@ description: Turn art-director's raw images into game-ready assets with a repeat
 - Never modify `02_design/`. Read `asset_list.md`, `style_guide.md`, `anchor/` and `raw/` from there; write only inside the game folder (`04_build/game/`).
 - `done` files: copy into the game's asset folder unchanged.
 - `raw` files: process with a script in the game folder, `tools/process_assets.*`, with project-local dependencies only (a Python virtual environment in the repository with Pillow, or Node with a local `sharp`). No global installs.
-- The script must be re-runnable: running it again on the same inputs gives the same outputs, so new raw files can be added later.
-- `draft` or missing assets: keep placeholders and list them in the report.
+- The script must be re-runnable: running it again on the same inputs gives the same outputs, so new raw files can be added later. If a `raw` row's source file in `02_design/assets/game/raw/` is missing (e.g. cloned on another Mac, since `raw/` is gitignored) **and** its processed output file already exists in `04_build/game/`, keep the existing processed file and skip it instead of failing or replacing it with a placeholder.
+- `draft` or missing assets (with no processed file in `04_build/game/` either): keep placeholders and list them in the report.
 
 ## Processing steps per raw file
 

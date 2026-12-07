@@ -1,6 +1,6 @@
 #!/bin/bash
 # Astraon Ai Game Studio: 봇마다 필요 없는 도구를 끈다(config.yaml의 agent.disabled_toolsets).
-# --skills를 붙이면 Hermes 기본 스킬도 정리한다(선택. engineer·tech-qa는 codex·claude-code 때문에 남긴다).
+# --skills를 붙이면 Hermes 기본 스킬도 정리한다(선택. engineer만 codex·claude-code 때문에 남긴다).
 # - 바꾸기 전 config.yaml을 ~/.hermes/astraon-backups/<시각>/<프로필>/로 복사한다.
 # - 이미 끈 다른 도구는 그대로 두고 정책 목록을 더한다. 켜 둘 도구(kanban, skills, file 등)는 목록에서 뺀다.
 # - .env, 메모리, 세션, 다른 설정은 건드리지 않는다. 여러 번 실행해도 안전하다.

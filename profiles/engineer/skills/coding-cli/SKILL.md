@@ -5,7 +5,7 @@ description: How engineer hands code writing to Codex or Claude Code through Her
 
 # Coding through Codex or Claude Code
 
-You do not type game code yourself. For every change to code (scripts, scenes, tests, tools), you write the task, hand it to a coding CLI, then review, build, test and commit the result. You still edit by hand only what is not code: `DEVLOG.md`, `config/tuning_overrides.json`, `qa/` reports and lists, `.gitignore`, and files a skill gives you word for word (`tools/check_hardcoded`, `tools/play_web.command`).
+You do not type game code yourself. For every change to code (scripts, scenes, tests, tools), you write the task, hand it to a coding CLI, then review, build, test and commit the result. You still edit or run by hand what is not code: `DEVLOG.md`, `config/tuning_overrides.json`, `qa/` reports and lists, `.gitignore`, files a skill gives you word for word (`tools/check_hardcoded`, `tools/play_web.command`), and import cards (`[빌드:문구 반영]`, `[빌드:사운드 반영]`, `[빌드:에셋 반영]`) where existing sync/processing tools finish with no code or layout change needed.
 
 The mechanics (flags, PTY, background runs, the `process` tool) are in Hermes's bundled skills: load `codex` or `claude-code` before the first run on a card. This skill only adds the studio's rules on top of them; where the two differ, this skill wins.
 

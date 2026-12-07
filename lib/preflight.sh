@@ -158,13 +158,20 @@ for p in $PROFILES $extra; do
     case "$p" in
       producer|producer-*)
         grep -q "free_response_channels" "$dir/config.yaml" && conf="$conf free_response_channels✓" || conf="$conf free_response_channels✗"
-        grep -q "free_response_channels" "$dir/config.yaml" || fail "$p config.yaml에 free_response_channels 없음" ;;
+        grep -q "free_response_channels" "$dir/config.yaml" || fail "$p config.yaml에 free_response_channels 없음"
+        if grep -v "disabled_toolsets" "$dir/config.yaml" | grep -q "kanban"; then conf="$conf kanban✓"
+        else conf="$conf kanban확인"; warn "$p config.yaml에 kanban 도구 활성화가 보이지 않음"; todo "hermes -p $p tools enable kanban && hermes -p $p tools enable kanban --platform discord"; fi ;;
       art-director)
         if grep -qE "provider:[[:space:]]*['\"]?openai-codex" "$dir/config.yaml"; then conf=" image_gen openai-codex✓"; else conf=" image_gen openai-codex✗"; fail "art-director 이미지 제공자가 openai-codex(Codex 로그인)가 아님"; fi
         # Codex 로그인 흔적만 본다(토큰 값은 읽지 않음). 저장 위치가 다르면 '확인 못함'으로 남는다
         if [ -f "$dir/auth.json" ] && grep -q "openai-codex" "$dir/auth.json"; then conf="$conf Codex 로그인✓"; else conf="$conf Codex 로그인 확인 못함"; fi ;;
+      engineer|tech-qa)
+        if grep -qE "^[[:space:]]*deny:" "$dir/config.yaml"; then conf=" approvals.deny✓"
+        else conf=" approvals.deny확인"; warn "$p config.yaml에 approvals.deny 안전장치가 보이지 않음 (가이드 10번 참고)"; fi ;;
       *) conf=" 있음" ;;
     esac
+    if grep -qE "^[[:space:]]*cwd:" "$dir/config.yaml"; then conf="$conf cwd✓"
+    else warn "$p config.yaml에 terminal.cwd가 보이지 않음"; todo "hermes -p $p config set terminal.cwd \"\$HOME/Workspace\""; fi
     if grep -q "max_in_progress" "$dir/config.yaml"; then conf="$conf $(grep -E 'max_in_progress(_per_profile)?:' "$dir/config.yaml" | tr -s ' ' | tr '\n' ' ')"; fi
   fi
   if [ "$p" = "sound-director" ]; then
@@ -191,7 +198,7 @@ for p in $PROFILES $extra; do
     [ -n "$on" ] && { tl="켜짐:$on"; warn "$p: 꺼야 할 도구가 켜져 있음:$on"; todo "./astraon tools"; }
     [ -n "$bad" ] && { tl="$tl / 꺼짐(필요):$bad"; fail "$p: 필요한 도구가 꺼져 있음:$bad"; todo "./astraon tools"; }
   fi
-  # Hermes 기본 스킬: engineer·tech-qa는 codex·claude-code가 있어야 하고, 나머지는 정리(opt-out)했는지
+  # Hermes 기본 스킬: engineer는 codex·claude-code가 있어야 하고, 나머지는 정리(opt-out)했는지
   if keeps_bundled_skills "$p"; then
     for b in codex claude-code; do
       if [ -n "$(find "$dir/skills" -path "*/$b/SKILL.md" 2>/dev/null | head -n 1)" ]; then tl="$tl ${b}✓"; else tl="$tl ${b}✗"; fail "$p: 기본 스킬 $b 없음"; todo "hermes -p $p skills opt-in --sync"; fi
@@ -212,6 +219,21 @@ echo
 
 echo "## 4. Hermes와 게이트웨이"
 echo
+GCFG="$HOME/.hermes/config.yaml"
+if [ -f "$GCFG" ]; then
+  echo "전역 Kanban 설정 (\`~/.hermes/config.yaml\`):"
+  if grep -q "default_workdir" "$GCFG"; then echo "- default_workdir: 설정됨"
+  else echo "- default_workdir: 없음"; warn "전역 config.yaml에 kanban.default_workdir가 없음 (임시 작업 폴더 삭제 위험)"; todo "hermes config set kanban.default_workdir \"\$HOME/Workspace\""; fi
+  if grep -qE "auto_decompose:[[:space:]]*false" "$GCFG"; then echo "- auto_decompose: false"
+  else echo "- auto_decompose: 확인 필요"; warn "전역 config.yaml에 kanban.auto_decompose: false가 보이지 않음"; todo "hermes config set kanban.auto_decompose false"; fi
+  if grep -q "dispatch_profiles" "$GCFG"; then
+    if grep -E "dispatch_profiles" "$GCFG" | grep -q '"producer"'; then
+      echo "- dispatch_profiles: 설정됨 (producer 포함)"
+      warn "전역 config.yaml의 kanban.dispatch_profiles에 producer가 포함되어 있음 (워커 팀원 8개만 두는 것을 권장)"
+    else echo "- dispatch_profiles: 설정됨 (워커 전용)"; fi
+  else echo "- dispatch_profiles: 기본값(전체)"; fi
+  echo
+fi
 if have hermes; then
   echo '```'
   echo "\$ hermes profile list"

@@ -13,42 +13,16 @@ Engineer keeps one entry point, `tools/verify`, in the game folder (`04_build/ga
 - `04_build/game/tools/verify` and, if it exists, `04_build/game/qa/verify_plan.md` (engineer's list of suites and what each covers).
 - The last report `04_build/game/qa/verify_<previous card id>.md`, if any, for comparison.
 
-## 0. Hand the run to Codex or Claude Code
+## 0. Run directly inside Hermes (no coding CLI)
 
-You decide the command lines (section 1), the rerun (section 2) and the report format (section 3); a coding CLI runs them and drafts the report. Load Hermes's bundled `codex` or `claude-code` skill before the first run on a card.
+Do **not** spawn Codex or Claude Code. Run `tools/verify` directly in your own Hermes terminal from `04_build/game/`, keeping long output out of your context:
 
-**Pick the CLI**: the card's or `00_project.md`'s `CLI: codex` / `CLI: claude-code` line; otherwise your own model (the `Model:` line minus any provider prefix): `gpt-` → Codex with `-m <model ID>`, `claude-` → Claude Code with `--model <model ID>`, anything else → Claude Code with its default model. If the chosen CLI is not installed, not logged in (`codex login status`, `claude auth status`) or fails to start, use the other one once; if both fail, run sections 1 and 2 yourself exactly as written and add `"cli_refused": "<cli> — <first error line>"` to metadata. Never log in or install a CLI yourself.
-
-1. Write the task to `04_build/game/qa/verify/<card id>/task.md`: the exact `tools/verify` lines to run in order, the rerun rule of section 2 word for word, the report template of section 3 with the target path `qa/verify_<card id>.md`, the last report's path for the comparison, and the limits: run nothing but these commands, change no file except the report, no reruns beyond the rule, no changed arguments or time limits, no diagnosis or fixes, quote errors as printed.
-2. Before the run, save `git status --porcelain -- .` run in `04_build/game/` (only the game folder; the repository may be the whole project) to `qa/verify/<card id>/before.txt`.
-3. Run it from `04_build/game/` (`workdir`), with `background=true` because the suite takes up to 45 minutes; wait on it with `process` using the longest wait the tool allows, up to 600 seconds per call (never check more often than every 5 minutes), and send `kanban_heartbeat` after each wait. Read only the last 20 lines of the output at each check; the results are in `summary.json` at the end. Always pass the task file, never its text: the approvals deny list matches the whole command line.
-
-Codex (`pty=true`; the network setting lets the local game server and browser tests run inside the sandbox; the two extra writable folders are the Git directory and the worktree folder `tools/verify --commit` needs, both outside `04_build/game/`):
-
-```bash
-GITDIR="$(cd "$(git rev-parse --git-common-dir)" && pwd)"; WT="$(cd ../ && pwd)/qa_worktree"; mkdir -p "$WT"
-codex exec --skip-git-repo-check --sandbox workspace-write -c sandbox_workspace_write.network_access=true \
-  -c "sandbox_workspace_write.writable_roots=[\"$GITDIR\",\"$WT\"]" \
-  -m <model ID> "$(cat qa/verify/<card id>/task.md)"
-```
-
-Claude Code (print mode only, no tmux sessions):
-
-```bash
-claude -p "$(cat qa/verify/<card id>/task.md)" --max-turns 30 --output-format json \
-  --allowedTools 'Read,Glob,Grep,Bash(tools/verify *),Bash(git rev-parse*),Bash(git status*),Edit(./qa/verify_<card id>.md),Write(./qa/verify_<card id>.md)' \
-  --disallowedTools 'WebFetch,WebSearch,Bash(git commit*),Bash(git push*),Bash(git checkout*),Bash(git restore*),Bash(npm install*),Bash(npm ci*),Bash(sudo *)'
-```
-
-4. Check the result yourself; the draft counts for nothing until it matches the tool's output:
-   - `qa/verify/<card id>/summary.json` exists, and every suite in the report has the same status, seconds and first error as there. Fix the report where it differs; `summary.json` wins.
-   - `head.json` shows the commit you asked for (otherwise `변경 중 실행`).
-   - Compare `git status --porcelain -- .` (in `04_build/game/`) now with `before.txt`, ignoring `qa/verify/`, the report and the test outputs (`test-results/`, `build/`, `dist/`, `.godot/`). With `--commit` the suites ran in their own worktree, and engineer may be working in `04_build/game/` at the same time: list changed files under `동시에 바뀐 파일` in the report and keep the verdict (`head.json` decides it). Without `--commit` (older tool) a changed file means the run or engineer touched what was checked: verdict `변경 중 실행`, files under `실행 못 함` as `검증 중 파일 변경`. Never revert anything yourself (engineer may have work there); the Producer decides.
-   - The reruns follow section 2 exactly (check `summary.json` and the logs); an extra rerun or a changed argument makes that suite's first result the one you report, with `재실행 규칙 위반 (<cli>)` under `실행 못 함`.
-   - Under Codex, a suite whose first error is a sandbox refusal (`Operation not permitted`, `EPERM`, `sandbox`) did not really run: run that suite yourself once with `tools/verify <card id> --only <suite>` and report that result, noting `Codex 샌드박스 차단 → 직접 실행`.
-   - The CLI finished normally (Codex exited 0; Claude Code's JSON `subtype: success`). If it stopped before all lines ran, run only the missing lines the same way once more, then report what is still missing as `실행 못 함`.
-
-Record `"cli": "<cli> <model>"` in metadata.
+1. Create `qa/verify/<card id>/` (`mkdir -p`) and save `git status --porcelain -- .` (in `04_build/game/`) to `qa/verify/<card id>/before.txt`.
+2. Run the `tools/verify` command of section 1 with `> qa/verify/<card id>/run.log 2>&1`. For short lists (`baseline`, `unit`, `text`), run it synchronously; for `빠른` or `전체` (up to 45 minutes), run with `background=true`, wait with `process` using up to 600 seconds per call (never check more often than every 5 minutes), and send `kanban_heartbeat` after each wait without reading `run.log`.
+3. Read `qa/verify/<card id>/summary.json` and `head.json` directly. Open a suite's `.log` file only when it failed, and read only its first error lines.
+4. Run any allowed rerun of section 2 the same way (`> qa/verify/<card id>/rerun_<suite>.log 2>&1`).
+5. Check working-tree cleanliness: compare `git status --porcelain -- .` (in `04_build/game/`) now with `before.txt`, ignoring `qa/verify/`, `qa/verify_<card id>.md` and test outputs (`test-results/`, `build/`, `dist/`, `.godot/`). With `--commit`, the suites ran in their own worktree and engineer may be working in `04_build/game/` at the same time: list changed files under `동시에 바뀐 파일` in the report and keep the verdict (`head.json` decides it). Without `--commit` (older tool), a changed file means the run or engineer touched what was checked: verdict `변경 중 실행`, files under `실행 못 함` as `검증 중 파일 변경`. Never revert anything yourself.
+6. Write `04_build/game/qa/verify_<card id>.md` (section 3) with `write_file` from `summary.json`.
 
 ## 1. Run the suite
 
@@ -67,7 +41,7 @@ tools/verify <card id> --commit $C --set quick; tools/verify <card id> --commit 
 
 - It writes `qa/verify/<card id>/` with one log per suite and `summary.json` (`[{"suite", "status": "pass|fail|known|skip|timeout", "seconds", "first_error", "log"}]`), updated after each suite, so a later `--only` run adds to it. Read `summary.json` first; open a log only for a suite that did not pass.
 - It keeps its own time budget (about 15 minutes for `quick`, 45 for `full`). Suites it did not reach are `skip` with `시간 예산 초과`; if `baseline` fails, the rest are `skip` with `baseline 실패`. Both are `실행 못 함`, never rerun. If `qa/verify_plan.md` has no `예산` line, the tool is older: write `verify 예산 미지원` in `next_needs`.
-- Run it once and wait for it to finish (the CLI runs it in the background; you poll). Never run two suites at the same time yourself, and never start another `tools/verify` while one is running.
+- Run it once and wait for it to finish (`background=true` + `process` wait for `quick` and `full`). Never run two suites at the same time yourself, and never start another `tools/verify` while one is running.
 - An engineer card usually runs at the same time on the same Mac, so timings can be noisy: name it in `동시에 돈 카드`. Compare times with the last report only when both had the same neighbour situation.
 
 ## 2. Rerun failures once

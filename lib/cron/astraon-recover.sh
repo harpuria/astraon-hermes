@@ -36,6 +36,7 @@ STATE, LOG = os.environ["STATE"], os.environ["LOG"]
 now = time.time()
 WAITS = [600, 1200, 2400, 3600]          # 그 뒤로는 1시간 간격
 MAX_TRIES = 24
+POISONED_MAX_TRIES = 3                   # 카드 영수증 고착(retained by owner)은 새 카드로 교체해야 풀리는 경우가 많아 조기 알림
 
 def log(msg):
     line = time.strftime("%Y-%m-%d %H:%M:%S ") + msg
@@ -68,6 +69,7 @@ TRANSIENT = re.compile(r"일시\s*오류|사용량\s*한도|한도\s*초과|요�
 HARD = re.compile(r"\b40[13]\b|unauthori[sz]ed|forbidden|invalid (api )?key|인증|로그인|login|billing|결제|"
     r"payment|credit|insufficient_quota|model[_ ]not[_ ]found|needs_input|capability|dependency|결정|입력", re.I)
 STRONG = re.compile(r"일시\s*오류|사용량\s*한도|usage[ _-]?limit|rate[ _-]?limit|\b429\b|rate_limited|\btransient\b|retained by owner|owner refused", re.I)
+POISONED = re.compile(r"execution unknown|retained by owner|owner refused", re.I)
 
 def reason_text(t):
     out = []
@@ -115,9 +117,11 @@ for t in tasks:
     s = state.get(tid, {"tries": 0, "first": now, "next": now + WAITS[0], "notified": False})
     s["last_seen"] = now
     state[tid] = s
-    if s["tries"] >= MAX_TRIES:
+    poisoned = bool(POISONED.search(text))
+    cap = POISONED_MAX_TRIES if poisoned else MAX_TRIES
+    if s["tries"] >= cap:
         if not s.get("notified"):
-            gave_up.append(f"{tid} {title}"); s["notified"] = True
+            gave_up.append((tid, title, poisoned)); s["notified"] = True
         continue
     if now < s["next"]:
         if VERBOSE: log(f"대기 {tid} {title} (다음 시도 {time.strftime('%H:%M', time.localtime(s['next']))})")
@@ -130,7 +134,7 @@ for t in tasks:
     rc, o, e = hermes("kanban", "unblock", tid)
     s["tries"] += 1
     s["next"] = now + (WAITS[s["tries"]] if s["tries"] < len(WAITS) else 3600)
-    log(f"unblock {tid} {title} (시도 {s['tries']}/{MAX_TRIES}, rc={rc}) — {text[:120]}" + (f" 오류: {(e or o)[:120]}" if rc else ""))
+    log(f"unblock {tid} {title} (시도 {s['tries']}/{cap}, rc={rc}) — {text[:120]}" + (f" 오류: {(e or o)[:120]}" if rc else ""))
 
 # 이틀 넘게 안 보인 카드 기록은 지운다
 for tid in list(state):
@@ -139,7 +143,10 @@ if not DRY:
     tmp = STATE + ".tmp"
     json.dump(state, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1); os.replace(tmp, STATE)
 
-for g in gave_up:
-    print(f"[자동 재시도 중단] {g} — 일시 오류가 하루 넘게 계속돼요. 원인 확인 후 \"이 카드 다시 시작해줘\"라고 보내 주세요.")
+for tid, title, poisoned in gave_up:
+    if poisoned:
+        print(f"[자동 재시도 중단] {tid} {title} — 카드 실행 영수증 고착(retained by owner)이 3회 연속 반복돼요. `/kanban archive {tid}` 로 보관한 뒤 Producer에게 다시 만들어 달라고 보내 주세요.")
+    else:
+        print(f"[자동 재시도 중단] {tid} {title} — 일시 오류가 하루 넘게 계속돼요. 원인 확인 후 \"이 카드 다시 시작해줘\"라고 보내 주세요.")
 PY
 exit 0

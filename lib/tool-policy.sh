@@ -33,8 +33,8 @@ disabled_for() {
   echo "${out# }"
 }
 
-# Hermes 기본 스킬을 남길 프로필
-keeps_bundled_skills() { case "$1" in engineer|tech-qa) return 0;; *) return 1;; esac; }
+# Hermes 기본 스킬을 남길 프로필 (engineer만 codex·claude-code 사용)
+keeps_bundled_skills() { case "$1" in engineer) return 0;; *) return 1;; esac; }
 
 # Node 기준 버전: Phaser 템플릿의 .nvmrc (예: 26, v26.1.0). 읽지 못하면 확인만 한다
 node_want() { local f="$HOME/Workspace/_studio/game-templates/phaser-web-template/.nvmrc" v=""; [ -f "$f" ] && v="$(head -n 1 "$f" | tr -d ' v\r')"; v="${v%%.*}"; case "$v" in ''|*[!0-9]*) echo "" ;; *) echo "$v" ;; esac; }
