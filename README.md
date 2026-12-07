@@ -20,6 +20,7 @@ profiles/
 astraon               대표가 쓰는 명령 하나 (아래 표)
 lib/                  astraon이 부르는 스크립트 (직접 실행할 일 없음)
 forms/                Discord에 붙여 쓰는 양식 (One Page GDD, 플레이 결과, 신규 기능, 기능 개선, 버그)
+docs/                 스튜디오 구축 가이드 사본 (guide.md · forms.md · reference.md)
 ```
 
 ## 명령 한눈에 (터미널, 패키지 폴더에서)

@@ -9,4 +9,5 @@ Discord `#ceo-지시`에 붙여 넣어 쓰는 양식입니다. 모두 선택이�
 | `03-new-feature.md` | 새 기능 요청 |
 | `04-feature-improve.md` | 기존 기능 손보기 |
 | `05-bug.md` | 버그 신고 |
-| `GUIDE-FORMS.md` | 가이드 양식 탭 전체 (Producer가 보내는 메시지 형식 포함, 참고용) |
+
+양식 설명과 Producer가 보내는 메시지 형식은 [docs/forms.md](../docs/forms.md)에 있습니다.
